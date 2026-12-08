@@ -165,11 +165,13 @@ const initDb = () => {
         db.run(`
             CREATE TABLE IF NOT EXISTS LoginSession (
                 loginSessionId INTEGER PRIMARY KEY AUTOINCREMENT,
-                account INTEGER,
+                account INTEGER NOT NULL,
                 loginSessionDate DATE,
-                userAgent TEXT,
-                ip TEXT,
-                token TEXT,
+                expiresAt DATE NOT NULL,
+                revoked INTEGER NOT NULL DEFAULT 0,
+                userAgent TEXT NOT NULL,
+                ip TEXT NOT NULL,
+                tokenHash TEXT NOT NULL,
                 FOREIGN KEY (Account) REFERENCES Account(accountId)
             );
         `);

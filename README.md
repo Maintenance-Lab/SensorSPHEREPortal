@@ -120,17 +120,26 @@ Below are the steps to install and set up the SensorSPHERE Portal locally.
 
 
 ### Configuration Setup
-Before running the application, you may need to set up environment variables for configuration. Create a `.env` file in the root directory with the following content:
+Before running the application, set up the required environment variables by copying `.env-example` to `.env` in the root directory. Generate two cryptographically strong secrets (at least 256-bit) for the JWT access and refresh tokens:
+
+```sh
+node -e "console.log('JWT_ACCESS_SECRET=' + require('crypto').randomBytes(32).toString('hex')); console.log('JWT_REFRESH_SECRET=' + require('crypto').randomBytes(32).toString('hex'))"
 ```
-ENV=development                      # Options: development, production
-PORT=9051                            # Port for the backend server
-JWT_ACCESS_SECRET=testing            # Secret key for JWT access tokens
-JWT_EXPIRESIN=21600                  # JWT token expiration time in seconds
-MQTT_URI='mqtt://10.42.0.1:1883'     # MQTT broker URI
-SQLITE_PATH='./database/db.sqlite3'  # Path to SQLite database file
-DANGEROUSLY_DISABLE_HOST_CHECK=true  # Disable host check for development
-FIRMWARE='1.2.2'                     # Firmware version
+
+Configure your `.env` file with the following content (replacing the placeholders with your generated secrets):
+```env
+ENV=development                                  # Options: development, production
+PORT=9051                                        # Port for the backend server
+JWT_ACCESS_SECRET=<your-generated-access-secret> # Cryptographically strong secret for access tokens
+JWT_REFRESH_SECRET=<your-generated-refresh-secret> # Cryptographically strong secret for refresh tokens
+JWT_ACCESS_EXPIRESIN=900                         # Access token lifetime in seconds (15 minutes)
+JWT_REFRESH_EXPIRESIN=604800                     # Refresh token lifetime in seconds (7 days)
+MQTT_URI='mqtt://10.42.0.1:1883'                 # MQTT broker URI
+SQLITE_PATH='./database/db.sqlite3'              # Path to SQLite database file
+DANGEROUSLY_DISABLE_HOST_CHECK=true              # Disable host check for development
+FIRMWARE='1.2.2'                                 # Firmware version
 ```
+
 <!-- Describe: only tested on development and locally  -->
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

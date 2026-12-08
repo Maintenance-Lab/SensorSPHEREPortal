@@ -1,32 +1,41 @@
-import Cookies from 'universal-cookie';
-import { jwtDecode } from 'jwt-decode';
+const USER_STORAGE_KEY = 'user';
+
+export const setUser = (user: any) => {
+  if (user) {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+  } else {
+    localStorage.removeItem(USER_STORAGE_KEY);
+  }
+};
 
 const getUser = () => {
-  const cookies = new Cookies();
-  // console.log("Cookies", cookies);
-  const token = cookies.get('token');
-  // console.log("Token", token);
-
-  if (!token) return null;
+  const raw = localStorage.getItem(USER_STORAGE_KEY);
+  if (!raw) return null;
   try {
-    // console.log("Decoding token");
-    const decoded: any = jwtDecode(token);
-    // console.log('decoded:', decoded, decoded.name)
-    if (!decoded || !decoded.name) {
-      cookies.remove('token');
-      console.log('removed');
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.name) {
+      localStorage.removeItem(USER_STORAGE_KEY);
       return null;
     }
-    return decoded;
+    return parsed;
   } catch (error) {
+    localStorage.removeItem(USER_STORAGE_KEY);
     return null;
   }
 };
 
-export const logout = () => {
-  const cookies = new Cookies();
-  cookies.remove('token', { path: '/' });
-  window.location.href = '/'
+export const logout = async () => {
+  try {
+    await fetch('/api/login/logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
+  } catch (error) {
+    console.error('Logout failed', error);
+  } finally {
+    localStorage.removeItem(USER_STORAGE_KEY);
+    window.location.href = '/';
+  }
 };
 
 export { getUser };

@@ -63,6 +63,7 @@ router.post("/", async (req, res) => {
             success: true,
             location: "/home",
             error: null,
+            user: { accountId, name, role, hasAvatar, email, hasChangedPassword },
         });
     } catch (error) {
         if (!IS_PROD) console.error("Error logging in", error);

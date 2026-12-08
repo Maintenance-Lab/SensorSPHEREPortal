@@ -110,20 +110,32 @@ function SecurityTab(props: SecurityTabProps) {
     });
     if (response.status == 401) navigate('/login');
     const data = await response.json();
-    if (response.status == 200) {
-      setSnackbar({
-        open: true,
-        message: 'Password updated successfully',
-        severity: 'success'
-      });
-      setCurrentPass('');
-      setNewPass('');
-      setConfirmNewPass('');
-      setErrorMessage('');
-      setOpenPasswordDialog(false);
-      if (isForcedChange) {
-        navigate('/home', {replace: true});
-      }
+      if (response.status == 200) {
+          const storedUser = localStorage.getItem('user');
+          if (storedUser) {
+              try {
+                  const parsedUser = JSON.parse(storedUser);
+                  parsedUser.hasChangedPassword = true;
+                  localStorage.setItem('user', JSON.stringify(parsedUser));
+              } catch (e) {
+                  console.error('Failed to update user in localStorage', e);
+              }
+          }
+
+          setSnackbar({
+              open: true,
+              message: 'Password updated successfully',
+              severity: 'success'
+          });
+          setCurrentPass('');
+          setNewPass('');
+          setConfirmNewPass('');
+          setErrorMessage('');
+          setOpenPasswordDialog(false);
+
+          if (isForcedChange) {
+              window.location.href = '/home';
+          }
     } else {
       setSnackbar({
         open: true,

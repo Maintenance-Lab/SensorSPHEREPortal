@@ -120,7 +120,7 @@ Below are the steps to install and set up the SensorSPHERE Portal locally.
 
 
 ### Configuration Setup
-Before running the application, set up the required environment variables by copying `.env-example` to `.env` in the root directory. Generate two cryptographically strong secrets (at least 256-bit) for the JWT access and refresh tokens:
+Before running the application, set up the required environment variables by copying `.env.example` to `.env` in the root directory. Generate two cryptographically strong secrets (at least 256-bit) for the JWT access and refresh tokens:
 
 ```sh
 node -e "console.log('JWT_ACCESS_SECRET=' + require('crypto').randomBytes(32).toString('hex')); console.log('JWT_REFRESH_SECRET=' + require('crypto').randomBytes(32).toString('hex'))"

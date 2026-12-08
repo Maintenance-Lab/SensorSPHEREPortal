@@ -3,7 +3,7 @@ import { JWT_REFRESH_EXPIRESIN } from '../../../config.js';
 import { getAccountById, updateAccount } from '../../../services/account.js';
 import { getSession } from '../../../utils.js';
 import { hash, verify } from '@node-rs/argon2';
-import { createLoginSession } from '../../../services/loginSession.js';
+import { createLoginSession, revokeLoginSessionsByAccountID } from '../../../services/loginSession.js';
 import { isPasswordStrong } from '../../../tools/utils.js';
 import {
     generateAccessToken,
@@ -69,6 +69,8 @@ router.post("/password", async (req, res) => {
 
   const userAgent = req.headers["user-agent"] || "Unknown";
   const ip = (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress;
+
+  await revokeLoginSessionsByAccountID(accountId);
 
   await createLoginSession({
       account: accountId,

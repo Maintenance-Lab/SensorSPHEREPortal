@@ -62,6 +62,17 @@ export const revokeLoginSessionByTokenHash = async (tokenHash: string): Promise<
     }
 };
 
+export const revokeLoginSessionsByAccountID = async (id: number): Promise<void> => {
+    try {
+        await LoginSession.update(
+            { revoked: true },
+            { where: { account: id, revoked: false } }
+        );
+    } catch (error) {
+        throw error;
+    }
+};
+
 export const deleteLoginSession = async (id: number): Promise<LoginSession> => {
     try {
         const doc = await LoginSession.findByPk(id);

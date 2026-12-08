@@ -14,7 +14,7 @@ import { getSession } from '../../utils.js';
 const router = Router();
 
 router.use(async (req, res, next) => {
-    const allowedPaths = ["/login", "/account", "/account/password"];
+    const allowedPaths = ["/login", "/login/refresh", "/login/logout", "/account", "/account/password"];
     if (allowedPaths.includes(req.path)) {
         return next();
     }

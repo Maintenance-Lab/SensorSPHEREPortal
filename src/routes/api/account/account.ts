@@ -1,11 +1,16 @@
 import { Router } from 'express';
-import { IS_PROD, JWT_ACCESS_SECRET, JWT_EXPIRESIN } from '../../../config.js';
+import { JWT_REFRESH_EXPIRESIN } from '../../../config.js';
 import { getAccountById, updateAccount } from '../../../services/account.js';
 import { getSession } from '../../../utils.js';
 import { hash, verify } from '@node-rs/argon2';
-import jwt from 'jsonwebtoken';
-import { createLoginSession } from '../../../services/loginSession.js';
+import { createLoginSession, revokeLoginSessionsByAccountID } from '../../../services/loginSession.js';
 import { isPasswordStrong } from '../../../tools/utils.js';
+import {
+    generateAccessToken,
+    generateRefreshToken,
+    hashToken,
+    setAuthCookies,
+} from '../../../tools/tokens.js';
 
 const router = Router();
 
@@ -57,23 +62,28 @@ router.post("/password", async (req, res) => {
 
   const { name, role, hasAvatar, email, hasChangedPassword } = updatedAccount;
 
-  const token = jwt.sign({ accountId, name, role, hasAvatar, email, hasChangedPassword }, JWT_ACCESS_SECRET, {
-    expiresIn: JWT_EXPIRESIN,
+  const accessToken = generateAccessToken({ accountId, name, role, hasAvatar, email, hasChangedPassword });
+  const refreshToken = generateRefreshToken(accountId);
+  const tokenHash= hashToken(refreshToken);
+  const expiresAt = new Date(Date.now() + JWT_REFRESH_EXPIRESIN * 1000);
+
+  const userAgent = req.headers["user-agent"] || "Unknown";
+  const ip = (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress;
+
+  await revokeLoginSessionsByAccountID(accountId);
+
+  await createLoginSession({
+      account: accountId,
+      tokenHash,
+      expiresAt,
+      revoked: false,
+      userAgent,
+      ip,
   });
 
-  const userAgent = req.headers["user-agent"];
-  const ip: any = req.headers["x-forwarded-for"] || req.socket.remoteAddress;
-
-  await createLoginSession({ account: accountId, token, userAgent, ip });
-
-  return res
-    .cookie("token", token, {
-      secure: IS_PROD,
-      maxAge: JWT_EXPIRESIN * 1000,
-    })
-    .json({ message: "Password updated" });
+    return setAuthCookies(res, accessToken, refreshToken).json({
+        message: "Password updated",
+    });
 });
-
-//
 
 export default router;

@@ -20,6 +20,7 @@ export interface AccessTokenPayload {
 
 export interface RefreshTokenPayload {
     accountId: number;
+    sessionId: number;
     jti: string;
 }
 
@@ -33,9 +34,10 @@ export const generateAccessToken = (payload: AccessTokenPayload): string => {
     });
 };
 
-export const generateRefreshToken = (accountId: number): string => {
+export const generateRefreshToken = (accountId: number, sessionId: number): string => {
     const payload: RefreshTokenPayload = {
         accountId,
+        sessionId,
         jti: crypto.randomBytes(16).toString('hex'),
     };
     return jwt.sign(payload, JWT_REFRESH_SECRET, {

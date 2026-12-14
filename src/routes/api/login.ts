@@ -9,9 +9,10 @@ import { getAccountById, getAccountByNameOrEmail } from '../../services/account.
 import { verify } from '@node-rs/argon2';
 import {
     createLoginSession,
-    getLoginSessionByTokenHash,
+    getLoginSessionById,
     revokeLoginSessionByTokenHash,
     rotateLoginSession,
+    revokeLoginSessionById
 } from '../../services/loginSession.js';
 import {
     clearAuthCookies,
@@ -43,21 +44,23 @@ router.post("/", async (req, res) => {
         const { accountId, name, role, hasAvatar, email, hasChangedPassword } = account;
 
         const accessToken = generateAccessToken({ accountId, name, role, hasAvatar, email, hasChangedPassword });
-        const refreshToken = generateRefreshToken(accountId);
-        const tokenHash = hashToken(refreshToken);
         const expiresAt = new Date(Date.now() + JWT_REFRESH_EXPIRESIN * 1000);
 
         const userAgent = req.headers["user-agent"] || "Unknown";
         const ip = (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || "Unknown";
 
-        await createLoginSession({
+        const session = await createLoginSession({
             account: accountId,
-            tokenHash,
+            tokenHash: "pending",
             expiresAt,
             revoked: false,
             userAgent,
             ip,
         });
+
+        const refreshToken = generateRefreshToken(accountId, session.loginSessionId);
+        const tokenHash = hashToken(refreshToken);
+        await rotateLoginSession(session.loginSessionId, tokenHash, expiresAt);
 
         return setAuthCookies(res, accessToken, refreshToken).json({
             success: true,
@@ -80,22 +83,27 @@ router.post("/refresh", async (req, res) => {
 
         const decoded = jwt.verify(refreshToken, JWT_REFRESH_SECRET) as RefreshTokenPayload;
         const oldTokenHash = hashToken(refreshToken);
-        const session = await getLoginSessionByTokenHash(oldTokenHash);
+        const session = await getLoginSessionById(decoded.sessionId);
 
         if (!session || session.revoked || new Date(session.expiresAt) <= new Date()) {
             return clearAuthCookies(res).status(401).json({ success: false, error: "Invalid or expired refresh token" });
         }
 
+        if (session.tokenHash !== oldTokenHash) {
+            await revokeLoginSessionById(session.loginSessionId);
+            return clearAuthCookies(res).status(401).json({ success: false, error: "Refresh token reuse detected" });
+            }
+
         const account = await getAccountById(decoded.accountId);
         if (!account || !account.enabled) {
-            await revokeLoginSessionByTokenHash(oldTokenHash);
+            await revokeLoginSessionById(session.loginSessionId);
             return clearAuthCookies(res).status(401).json({ success: false, error: "Account unavailable" });
         }
 
         const { accountId, name, role, hasAvatar, email, hasChangedPassword } = account;
 
         const newAccessToken = generateAccessToken({ accountId, name, role, hasAvatar, email, hasChangedPassword });
-        const newRefreshToken = generateRefreshToken(accountId);
+        const newRefreshToken = generateRefreshToken(accountId, session.loginSessionId);
         const newTokenHash = hashToken(newRefreshToken);
         const newExpiresAt = new Date(Date.now() + JWT_REFRESH_EXPIRESIN * 1000);
 

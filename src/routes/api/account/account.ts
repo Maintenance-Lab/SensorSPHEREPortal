@@ -3,7 +3,7 @@ import { JWT_REFRESH_EXPIRESIN } from '../../../config.js';
 import { getAccountById, updateAccount } from '../../../services/account.js';
 import { getSession } from '../../../utils.js';
 import { hash, verify } from '@node-rs/argon2';
-import { createLoginSession, revokeLoginSessionsByAccountID } from '../../../services/loginSession.js';
+import { createLoginSession, revokeLoginSessionsByAccountID, rotateLoginSession } from '../../../services/loginSession.js';
 import { isPasswordStrong } from '../../../tools/utils.js';
 import {
     generateAccessToken,
@@ -63,8 +63,6 @@ router.post("/password", async (req, res) => {
   const { name, role, hasAvatar, email, hasChangedPassword } = updatedAccount;
 
   const accessToken = generateAccessToken({ accountId, name, role, hasAvatar, email, hasChangedPassword });
-  const refreshToken = generateRefreshToken(accountId);
-  const tokenHash= hashToken(refreshToken);
   const expiresAt = new Date(Date.now() + JWT_REFRESH_EXPIRESIN * 1000);
 
   const userAgent = req.headers["user-agent"] || "Unknown";
@@ -72,14 +70,18 @@ router.post("/password", async (req, res) => {
 
   await revokeLoginSessionsByAccountID(accountId);
 
-  await createLoginSession({
+  const session = await createLoginSession({
       account: accountId,
-      tokenHash,
+      tokenHash: "pending",
       expiresAt,
       revoked: false,
       userAgent,
       ip,
   });
+
+    const refreshToken = generateRefreshToken(accountId, session.loginSessionId);
+    const tokenHash = hashToken(refreshToken);
+    await rotateLoginSession(session.loginSessionId, tokenHash, expiresAt);
 
     return setAuthCookies(res, accessToken, refreshToken).json({
         message: "Password updated",

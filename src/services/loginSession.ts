@@ -26,6 +26,14 @@ export const getLoginSessionByTokenHash = async (tokenHash: string): Promise<Log
     }
 };
 
+export const getLoginSessionById = async (sessionId: number): Promise<LoginSession | null> => {
+    try {
+        return await LoginSession.findByPk(sessionId);
+    } catch (error) {
+        throw error;
+    }
+};
+
 export const createLoginSession = async (item: Partial<LoginSession>): Promise<LoginSession> => {
     try {
         const result = await LoginSession.create(item);
@@ -55,6 +63,18 @@ export const revokeLoginSessionByTokenHash = async (tokenHash: string): Promise<
         const [updatedCount] = await LoginSession.update(
             { revoked: true },
             { where: { tokenHash } }
+        );
+        return updatedCount > 0;
+    } catch (error) {
+        throw error;
+    }
+};
+
+export const revokeLoginSessionById = async (sessionId: number): Promise<boolean> => {
+    try {
+        const [updatedCount] = await LoginSession.update(
+            { revoked: true },
+            { where: { loginSessionId: sessionId } }
         );
         return updatedCount > 0;
     } catch (error) {

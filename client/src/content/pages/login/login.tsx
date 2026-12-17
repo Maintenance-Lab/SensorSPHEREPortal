@@ -1,4 +1,5 @@
 import { Theme } from '@mui/material/styles';
+import { getUser, setUser } from 'src/helpers/cookies';
 import {
   Button,
   TextField,
@@ -8,7 +9,6 @@ import {
   Container
 } from '@mui/material';
 import { makeStyles } from '@mui/styles';
-import { getUser } from 'src/helpers/cookies';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -88,9 +88,11 @@ const Login = () => {
         return res.json()
       })
       .then((data) => {
-        const { success, error, location } = data;
-        if (success) navigate(location);
-        else setError(error || 'Invalid login credentials');
+        const { success, error, location, user } = data;
+        if (success) {
+          setUser(user);
+          navigate(location);
+        } else setError(error || 'Invalid login credentials');
       })
       .catch((error) => console.error(error));
   };
